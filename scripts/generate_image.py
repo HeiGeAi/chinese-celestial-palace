@@ -22,7 +22,6 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
-DEFAULT_BASE_URL = "https://api.gptx.cc/v1"
 DEFAULT_MODEL = "gpt-image-2"
 MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 IMAGE_SIGNATURES = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"RIFF")
@@ -68,11 +67,14 @@ def _is_loopback(hostname):
 
 
 def image_endpoint(base_url):
+    if not base_url or not base_url.strip():
+        raise ValueError("缺少接口地址：请设置 IMAGE_API_BASE_URL 环境变量或传 --base-url（服务根地址，如 https://example.com/v1）")
+    base_url = base_url.strip()
     parsed = urlsplit(base_url)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
-        raise ValueError("GPTX_BASE_URL 必须是有效的 HTTP(S) URL")
+        raise ValueError("IMAGE_API_BASE_URL 必须是有效的 HTTP(S) URL")
     if parsed.scheme != "https" and not _is_loopback(parsed.hostname):
-        raise ValueError("GPTX_BASE_URL 必须使用 HTTPS")
+        raise ValueError("IMAGE_API_BASE_URL 必须使用 HTTPS")
     clean = base_url.rstrip("/")
     return clean if clean.endswith("/images/generations") else f"{clean}/images/generations"
 
@@ -227,9 +229,9 @@ def generate_image(
     timeout=300,
     opener=None,
 ):
-    key = os.environ.get("GPTX_API_KEY")
+    key = os.environ.get("IMAGE_API_KEY")
     if not key:
-        raise ValueError("缺少 GPTX_API_KEY 环境变量")
+        raise ValueError("缺少 IMAGE_API_KEY 环境变量")
     if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not math.isfinite(timeout) or timeout <= 0:
         raise ValueError("timeout 必须大于 0")
     output = _prepare_output_path(output)
@@ -243,10 +245,10 @@ def generate_image(
         width, height = (int(part) for part in size.split("x"))
         if not (256 <= width <= 8192 and 256 <= height <= 8192):
             raise ValueError("size 宽高必须在 256 到 8192 像素之间")
-    model = model or os.environ.get("GPTX_IMAGE_MODEL", DEFAULT_MODEL)
+    model = model or os.environ.get("IMAGE_API_MODEL", DEFAULT_MODEL)
     if not model.strip():
-        raise ValueError("GPTX_IMAGE_MODEL 不能为空")
-    endpoint = image_endpoint(base_url or os.environ.get("GPTX_BASE_URL", DEFAULT_BASE_URL))
+        raise ValueError("IMAGE_API_MODEL 不能为空")
+    endpoint = image_endpoint(base_url or os.environ.get("IMAGE_API_BASE_URL", ""))
     body = json.dumps(
         {"model": model, "prompt": prompt, "n": 1, "size": size},
         ensure_ascii=False,
@@ -286,7 +288,7 @@ def _prompt_from_args(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="使用 GPTX 兼容 Images API 生成一张图片")
+    parser = argparse.ArgumentParser(description="使用 OpenAI 兼容 Images API 生成一张图片")
     prompt_group = parser.add_mutually_exclusive_group(required=True)
     prompt_group.add_argument(
         "--prompt",
@@ -297,10 +299,10 @@ def main():
     parser.add_argument("--size", default="1536x2048")
     parser.add_argument(
         "--base-url",
-        default=os.environ.get("GPTX_BASE_URL", DEFAULT_BASE_URL),
-        help="兼容服务的根地址（如 https://api.gptx.cc/v1），不要传完整的 /images/generations endpoint",
+        default=os.environ.get("IMAGE_API_BASE_URL"),
+        help="OpenAI 兼容服务的根地址（如 https://example.com/v1），不要传完整的 /images/generations endpoint；未传时读取 IMAGE_API_BASE_URL，没有默认地址",
     )
-    parser.add_argument("--model", default=os.environ.get("GPTX_IMAGE_MODEL", DEFAULT_MODEL))
+    parser.add_argument("--model", default=os.environ.get("IMAGE_API_MODEL", DEFAULT_MODEL))
     parser.add_argument("--timeout", type=int, default=300)
     args = parser.parse_args()
     try:

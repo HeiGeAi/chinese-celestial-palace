@@ -88,10 +88,10 @@ class GenerateImageTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def test_sends_gptx_request_and_saves_png(self):
+    def test_sends_compatible_request_and_saves_png(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "result.png"
-            with patch.dict(os.environ, {"GPTX_API_KEY": "test-key"}):
+            with patch.dict(os.environ, {"IMAGE_API_KEY": "test-key"}):
                 result = generate_image(
                     prompt="云海上的中式天宫",
                     output=output,
@@ -115,15 +115,20 @@ class GenerateImageTests(unittest.TestCase):
 
     def test_requires_environment_key(self):
         with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(ValueError, "GPTX_API_KEY"):
+            with self.assertRaisesRegex(ValueError, "IMAGE_API_KEY"):
                 generate_image("prompt", Path("unused.png"), base_url=self.base_url)
+
+    def test_requires_configured_base_url(self):
+        with patch.dict(os.environ, {"IMAGE_API_KEY": "test-key"}, clear=True):
+            with self.assertRaisesRegex(ValueError, "IMAGE_API_BASE_URL"):
+                generate_image("prompt", Path("unused.png"))
 
     def test_function_does_not_accept_api_key_argument(self):
         self.assertNotIn("api_key", inspect.signature(generate_image).parameters)
 
     def test_surfaces_sanitized_http_error(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.dict(os.environ, {"GPTX_API_KEY": "secret-key"}):
+            with patch.dict(os.environ, {"IMAGE_API_KEY": "secret-key"}):
                 with self.assertRaisesRegex(RuntimeError, "HTTP 402.*insufficient balance") as caught:
                     generate_image(
                         "prompt",
@@ -134,7 +139,7 @@ class GenerateImageTests(unittest.TestCase):
 
     def test_does_not_follow_api_redirects(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.dict(os.environ, {"GPTX_API_KEY": "test-key"}):
+            with patch.dict(os.environ, {"IMAGE_API_KEY": "test-key"}):
                 with self.assertRaisesRegex(RuntimeError, "HTTP 302"):
                     generate_image(
                         "prompt",
@@ -179,7 +184,7 @@ class GenerateImageTests(unittest.TestCase):
 
     def test_http_error_handles_string_and_null_error_fields(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with patch.dict(os.environ, {"GPTX_API_KEY": "secret-key"}):
+            with patch.dict(os.environ, {"IMAGE_API_KEY": "secret-key"}):
                 with self.assertRaisesRegex(RuntimeError, "HTTP 401.*invalid token") as caught:
                     generate_image(
                         "prompt",
@@ -206,7 +211,7 @@ class GenerateImageTests(unittest.TestCase):
             dir_out.mkdir()
 
             before_posts = ImageApiHandler.post_count
-            with patch.dict(os.environ, {"GPTX_API_KEY": "test-key"}):
+            with patch.dict(os.environ, {"IMAGE_API_KEY": "test-key"}):
                 with self.assertRaisesRegex(ValueError, "符号链接"):
                     generate_image("prompt", symlink_out, base_url=self.base_url)
                 with self.assertRaisesRegex(ValueError, "目录"):
@@ -222,7 +227,7 @@ class GenerateImageTests(unittest.TestCase):
         script = Path(__file__).resolve().parent.parent / "scripts" / "generate_image.py"
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "cli-out.png"
-            env = {**os.environ, "GPTX_API_KEY": "cli-test-key"}
+            env = {**os.environ, "IMAGE_API_KEY": "cli-test-key"}
             proc = subprocess.run(
                 [
                     sys.executable,

@@ -36,7 +36,7 @@
 - 区分单体天宫地标与有人居住的天界聚落，并匹配机位、距离、倾角和焦段。
 - 设计 2 至 9 张同源但不重复的封面、壁纸或分镜。
 - 直接调用宿主内置生图能力。
-- 在用户明确指定时，调用 GPTX 兼容的第三方 Images API。
+- 在用户明确指定时，调用用户自己配置的 OpenAI 兼容 Images API。
 
 ## 安装
 
@@ -62,23 +62,23 @@ python3 -m pip install -r ~/.codex/skills/chinese-celestial-palace/requirements.
 
 默认直接生图走宿主内置图像工具，不会自动产生第三方 API 费用。
 
-## GPTX 兼容 API
+## OpenAI 兼容 API
 
-只有在用户明确要求 GPTX、第三方 API 或 OpenAI Images 兼容接口时才启用。
+只有在用户明确要求第三方 API 或 OpenAI Images 兼容接口时才启用。脚本不内置任何服务地址，接口地址、Key 和模型都由用户自己配置。
 
 ### 获取并安全配置 API Key
 
-1. 打开 [GPTX.CC 官网](https://www.gptx.cc/) 注册并登录。官网当前标注新用户注册即送 5 美元体验额度，具体活动以官网和控制台实时显示为准。
-2. 进入控制台创建自己的 API Key，并确认该 Key 可调用 `gpt-image-2`。
-3. 不要把真实 Key 发进 AI 对话，也不要让 AI 把它写进 `AGENTS.md`、项目记忆或版本库。在运行 Agent 或脚本的同一终端中静默设置：
+1. 选择一家你信任、提供 OpenAI Images 兼容接口（`/v1/images/generations`）的服务，在其控制台创建自己的 API Key，并确认该 Key 可调用所需的图像模型（默认 `gpt-image-2`）。
+2. 不要把真实 Key 发进 AI 对话，也不要让 AI 把它写进 `AGENTS.md`、项目记忆或版本库。在运行 Agent 或脚本的同一终端中静默设置 Key，并设置服务根地址：
 
 ```bash
-read -s "GPTX_API_KEY?粘贴 GPTX API Key：" && export GPTX_API_KEY && echo
+read -s "IMAGE_API_KEY?粘贴 API Key：" && export IMAGE_API_KEY && echo
+export IMAGE_API_BASE_URL="https://你的服务地址/v1"
 ```
 
-设置完成后，只需告诉 Agent：「已设置，请用 GPTX 生图。」Key 只保留在当前终端会话中，关闭终端后需要重新设置。
+设置完成后，只需告诉 Agent：「已设置，请用兼容接口生图。」Key 只保留在当前终端会话中，关闭终端后需要重新设置。
 
-如果使用的 Agent 产品提供 Secrets 或 Environment Variables 设置页，也可以在那里把变量名设为 `GPTX_API_KEY`，不需要把 Key 发给 Agent。
+如果使用的 Agent 产品提供 Secrets 或 Environment Variables 设置页，也可以在那里设置 `IMAGE_API_KEY` 与 `IMAGE_API_BASE_URL`，不需要把 Key 发给 Agent。
 
 ### 运行生图
 
@@ -89,14 +89,14 @@ python3 scripts/generate_image.py \
   --output /absolute/path/result.png
 ```
 
-默认配置：
+配置项：
 
-- Base URL：`https://api.gptx.cc/v1`
+- Base URL：必填，读取 `IMAGE_API_BASE_URL` 或 `--base-url`，没有默认地址；未配置时脚本直接报错，不发请求
 - Endpoint：`/images/generations`
 - Model：`gpt-image-2`
 - Response：优先读取 `data[0].b64_json`，同时兼容 HTTPS 图片 URL
 
-可用 `GPTX_BASE_URL` 和 `GPTX_IMAGE_MODEL` 覆盖兼容服务。脚本固定每次生成一张，不自动重试，也不会把图像请求降级到 `/v1/chat/completions`。
+可用 `IMAGE_API_MODEL` 或 `--model` 指定模型。脚本固定每次生成一张，不自动重试，也不会把图像请求降级到 `/v1/chat/completions`。
 
 ## 安全边界
 
@@ -104,7 +104,7 @@ python3 scripts/generate_image.py \
 - 内置工具失败时，不会静默切换到收费的第三方服务。
 - 第三方路径当前只支持文生图；参考图、蒙版和图片编辑继续使用宿主内置工具。
 - 图片文件落盘前会检查响应结构、base64、文件签名和大小上限。
-- 结果图 URL 信任假设：下载请求不携带任何凭证，且重定向后会复核最终地址仍为 HTTPS。指向非官方兼容服务（`GPTX_BASE_URL` 覆盖）时，视为用户已信任该服务返回的下载地址。
+- 结果图 URL 信任假设：下载请求不携带任何凭证，且重定向后会复核最终地址仍为 HTTPS。`IMAGE_API_BASE_URL` 由用户自行配置，视为用户已信任该服务返回的下载地址。
 
 ## 视觉方法
 

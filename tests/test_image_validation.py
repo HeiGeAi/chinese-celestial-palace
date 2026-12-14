@@ -55,8 +55,8 @@ class ImageValidationTests(unittest.TestCase):
             output.write_bytes(previous)
             def opener(request, timeout):
                 return Response(json.dumps(payload(b"\x89PNG\r\n\x1a\n")).encode())
-            with patch.dict(os.environ, {"GPTX_API_KEY": "fake-test-key"}, clear=True), self.assertRaises(ValueError):
-                generator.generate_image("prompt", output, opener=opener)
+            with patch.dict(os.environ, {"IMAGE_API_KEY": "fake-test-key"}, clear=True), self.assertRaises(ValueError):
+                generator.generate_image("prompt", output, base_url="https://images.example.com/v1", opener=opener)
             self.assertEqual(output.read_bytes(), previous)
             self.assertEqual(list(Path(tmp).iterdir()), [output])
 

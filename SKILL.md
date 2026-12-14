@@ -1,6 +1,6 @@
 ---
 name: chinese-celestial-palace
-description: "Use when creating, adapting, diagnosing, refining, or directly generating cinematic 中式天宫 imagery: credible Chinese timber palaces, cloud seas as spatial terrain, monumental scale, tiny human anchors, restrained vermilion–blue-gray–gold palettes, and physically plausible mythic light. Trigger for 中式天宫、东方仙宫、云海宫阙、天庭仙境、国风神话史诗、云上宫殿、仙侠电影概念图, coherent image series, or images that look generic, kitschy, structurally incoherent, or insufficiently Chinese, including built-in image generation and explicitly requested GPTX-compatible third-party API generation."
+description: "Use when creating, adapting, diagnosing, refining, or directly generating cinematic 中式天宫 imagery: credible Chinese timber palaces, cloud seas as spatial terrain, monumental scale, tiny human anchors, restrained vermilion–blue-gray–gold palettes, and physically plausible mythic light. Trigger for 中式天宫、东方仙宫、云海宫阙、天庭仙境、国风神话史诗、云上宫殿、仙侠电影概念图, coherent image series, or images that look generic, kitschy, structurally incoherent, or insufficiently Chinese, including built-in image generation and explicitly requested OpenAI-compatible third-party API generation."
 ---
 
 # Chinese Celestial Palace｜中式天宫
@@ -111,20 +111,21 @@ description: "Use when creating, adapting, diagnosing, refining, or directly gen
 ### 选择生成通道
 
 - 用户要求直接生图但未指定后端时，使用宿主提供的内置图像生成工具。
-- 只有用户明确要求 GPTX、第三方 API 或 OpenAI Images 兼容接口时，才运行 [generate_image.py](scripts/generate_image.py)。第三方调用会把提示词发送到外部服务并可能产生费用，不得因内置工具失败而静默切换。
+- 只有用户明确要求第三方 API 或 OpenAI Images 兼容接口时，才运行 [generate_image.py](scripts/generate_image.py)。第三方调用会把提示词发送到外部服务并可能产生费用，不得因内置工具失败而静默切换。
 - 用户提供参考图做编辑时，先检查图片；明确保留主体、身份、构图或文字中的哪些部分，只迁移被要求的风格层。第三方路径未覆盖参考图、蒙版或编辑接口，继续使用内置工具。
 - 任一通道失败时，报告真实错误和所用通道。不要自动换模型、自动重试或把 `gpt-image-2` 发送到 `/v1/chat/completions`。
 
-### 使用 GPTX 兼容 API
+### 使用 OpenAI 兼容 API
 
-1. 用户没有 Key 时，引导其访问 [GPTX.CC](https://www.gptx.cc/) 注册并进入控制台创建 API Key，确认该 Key 可调用 `gpt-image-2`。官网当前标注新用户注册即送 5 美元体验额度，具体活动与可用模型以控制台实时显示为准。
-2. 指导用户在本机设置 `GPTX_API_KEY`，不得要求用户把完整 Key 贴进对话，也不得写入 `SKILL.md`、`README.md`、`AGENTS.md`、版本库、项目记忆或日志。macOS 的 zsh 可在运行 Agent 或脚本的同一终端中静默输入：
+1. 本 Skill 不内置也不推荐任何具体服务。用户没有 Key 时，请其自行选择信任的 OpenAI Images 兼容服务，在该服务控制台创建 API Key，并确认该 Key 可调用所需图像模型（默认 `gpt-image-2`）。
+2. 指导用户在本机设置 `IMAGE_API_KEY` 与服务根地址 `IMAGE_API_BASE_URL`，不得要求用户把完整 Key 贴进对话，也不得写入 `SKILL.md`、`README.md`、`AGENTS.md`、版本库、项目记忆或日志。macOS 的 zsh 可在运行 Agent 或脚本的同一终端中静默输入：
 
    ```bash
-   read -s "GPTX_API_KEY?粘贴 GPTX API Key：" && export GPTX_API_KEY && echo
+   read -s "IMAGE_API_KEY?粘贴 API Key：" && export IMAGE_API_KEY && echo
+   export IMAGE_API_BASE_URL="https://你的服务地址/v1"
    ```
 
-   设置完成后，用户只需回复「已设置，请用 GPTX 生图」。
+   设置完成后，用户只需回复「已设置，请用兼容接口生图」。
 3. 把必要排除项合并进自然语言主提示词，因为该路径只发送 `prompt`，不假设独立 `negative_prompt` 字段可用。
 4. 从本 Skill 根目录运行前，使用 Python 3.11+ 安装图片完整性校验依赖：`python3 -m pip install -r requirements.txt`。然后运行：
 
@@ -135,7 +136,7 @@ description: "Use when creating, adapting, diagnosing, refining, or directly gen
      --output /absolute/path/result.png
    ```
 
-5. 默认使用 `https://api.gptx.cc/v1/images/generations` 和 `gpt-image-2`。仅在用户明确提供兼容服务时，通过 `GPTX_BASE_URL` 和 `GPTX_IMAGE_MODEL` 覆盖；脚本固定 `n=1`。
+5. 脚本没有默认接口地址，请求发往用户配置的 `IMAGE_API_BASE_URL` 下的 `/images/generations`，未配置时直接报错、不发请求；模型默认 `gpt-image-2`，可用 `IMAGE_API_MODEL` 覆盖；脚本固定 `n=1`。
 6. 优先使用已验证像素尺寸：`1:1` 用 `2048x2048`，`3:4` 用 `1536x2048`，`4:3` 用 `2048x1536`，`9:16` 用 `1152x2048`，`16:9` 用 `2048x1152`。其他电影画幅保留在提示词中，并选择最接近的可用尺寸，不宣称精确比例。
 7. 生成后打开实际图片，依据 [quality-gates.md](references/quality-gates.md) 检查。只有文件非空、可读取且视觉质检通过，才报告图片已生成。
 
