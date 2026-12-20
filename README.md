@@ -118,3 +118,9 @@ Skill 内含视觉 DNA、八种构图原型、天界聚落拓扑、镜头与画�
 
 Use Python 3.11 or newer for the generator or tests. Before running them, install `python -m pip install -r requirements.txt`.
 PNG, JPEG and WebP responses are fully decoded before atomic replacement, with a 64 MiB encoded-file limit and a 32-million-pixel limit.
+
+## License
+
+本项目的原创部分采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)。该许可不向 Anthropic 及第 2 条列明的其他主体授权。此前按 MIT 发布的版本仍适用 MIT，第三方内容保留原许可。
+
+Original work is available under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and the other parties defined there. Earlier MIT versions and third-party materials retain their original licenses.
